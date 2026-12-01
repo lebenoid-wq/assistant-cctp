@@ -486,7 +486,7 @@ async function boot(){
     N0=N;prog(85);FILES=await getJSON('data/files.json');OPT=await getJSON('data/options.json');initVirtual(await getJSON('data/gen.json'));prog(100);
     $('#load').classList.add('hidden');$('#tab-cctp').classList.remove('hidden');
     hero();buildFilters();{const rq=document.getElementById('refq');let tt;rq.addEventListener('input',()=>{clearTimeout(tt);tt=setTimeout(()=>{REFQ=rq.value.trim();run()},200)})}run();buildOpts();buildCfg();buildCctp();
-    getJSON('data/ft.json').then(l=>{FTSET=new Set(l)}).catch(()=>{});getJSON('data/links.json').then(l=>{LINKS=l;draw()}).catch(()=>{});
+    getJSON('data/ft.json').then(l=>{FTSET=new Map(l.map(x=>{const k=x.indexOf('|');return k<0?[x,x]:[x.slice(0,k),x.slice(k+1)]}))}).catch(()=>{});getJSON('data/links.json').then(l=>{LINKS=l;draw()}).catch(()=>{});
   }catch(e){$('#load').innerHTML='<p>Le catalogue n\'a pas pu être chargé ('+e.message+'). Rechargez la page.</p>'}
 }
 function hero(){
@@ -714,7 +714,7 @@ function siteOf(i){
     if(g==='OPALI')sl=/^OPA-MO/.test(code)?'opali-mo':'opali-mu';else if(g==='OPOM')sl=/^OPO-MO/.test(code)?'opom-mo':'opom-mu';else if(g==='TUFO'&&/^TUFH/.test(code))sl='tufo-h-o100';
     return {url:SITE_S+sl+'/',txt:'Page produit SFEL (fiche technique téléchargeable sur la page)'}}
   if(b==='Lébénoïd'){let sl=SL[g];if(g==='Sextan')sl=(D.type[C.type[i]]==='Applique'?'appliques/':'hublots/')+'sextan';if(!sl)return null;return {url:SITE_L+sl,txt:'Page gamme Lébénoïd'}}
-  if(b==='Integratech'&&FTSET&&FTSET.has(code))return {url:'https://integratech.be/downloads/datasheets/'+encodeURIComponent(code)+'-fr.pdf',txt:'Fiche technique Integratech (PDF)'};
+  if(b==='Integratech'&&FTSET&&FTSET.has(code))return {url:'https://integratech.be/downloads/datasheets/'+encodeURIComponent(FTSET.get(code))+'-fr.pdf',txt:'Fiche technique Integratech (PDF)'};
   if(b==='Integratech'){let m=SI[g],cat,sl;
     if(g==='Brightmaster BM'){const x=/^BM([234])/.exec(code),y=/^ITSP([234])/.exec(code);if(x){cat='projecteurs-led';sl='brightmaster-'+x[1]}else if(y){cat='projecteurs-led';sl='integrasports-'+y[1]}else{cat='projecteurs-led';sl=''}}
     else if(g==='HWDP'){cat='luminaire-led-etanche';sl=/^HWD-ADV/.test(code)?'hwd-advanced':/^HWD-PER/.test(code)?'hwd-performance':''}
