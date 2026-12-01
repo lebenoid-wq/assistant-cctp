@@ -271,7 +271,7 @@ html{-webkit-text-size-adjust:100%}
 </main>
 
 <main id="tab-search" class="hidden">
-  <section class="panel refs" aria-label="Recherche par référence"><label class="f">Rechercher par référence<input id="refq" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex. PRO12404PC, BM2-1503110GR, TUT112B4H40C1TRE2BL"></label><p class="note" id="refinfo">Référence complète ou début de référence (tirets et espaces ignorés), références SFEL générées comprises. Quand ce champ est rempli, les critères ci-dessous sont ignorés.</p></section>
+  <section class="panel refs" aria-label="Recherche par référence"><label class="f">Rechercher par référence<input id="refq" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="référence, gamme ou mot-clé : PRO12404PC, scopo, tubo…"></label><p class="note" id="refinfo">Référence complète ou début de référence (tirets et espaces ignorés), références SFEL générées comprises. Quand ce champ est rempli, les critères ci-dessous sont ignorés.</p></section>
   <div class="tiles" id="tiles" aria-label="Types de produit"></div>
   <section class="panel" aria-label="Critères">
     <div class="fhead"><h2 style="margin:0">Critères</h2><div style="display:flex;gap:8px"><button class="btn" id="toggleAdv">Masquer les critères</button><button class="btn" id="reset">Tout effacer</button></div></div>
@@ -481,7 +481,7 @@ async function boot(){
     N=C.n;for(const k in C.dicts)D[k]=C.dicts[k];
     const W=C.words;C.ds=new Array(N);C.dl=new Array(N);CODEIDX=new Map();
     for(let i=0;i<N;i++){const s=C.desig[i].split(' ');let o='';for(let j=0;j<s.length;j++)o+=(j?' ':'')+W[parseInt(s[j],16)];C.ds[i]=o;C.dl[i]=(o+' '+C.code[i]).toLowerCase();CODEIDX.set(C.code[i],i)}
-    C.kl=new Array(N);for(let i=0;i<N;i++)C.kl[i]=C.dl[i]+' '+(D.gamme[C.gamme[i]]||'').toLowerCase()+' '+(D.brand[C.brand[i]]||'').toLowerCase()+' '+(D.type[C.type[i]]||'').toLowerCase();
+    C.kl=new Array(N);for(let i=0;i<N;i++){C.kl[i]=C.dl[i]+' '+(D.gamme[C.gamme[i]]||'').toLowerCase()+' '+(D.brand[C.brand[i]]||'').toLowerCase()+' '+(D.type[C.type[i]]||'').toLowerCase();{const z=C.kl[i].normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(z!==C.kl[i])C.kl[i]+=' '+z}}
     try{const X=await getJSON('data/extra.json');for(const k of ['cl','gw','life','ang','sdcm','gr','gar','fr','van','sec','cut','pf','volt','fix','forme','cutlo','cuthi','cutt','opal','enec','ral']){C['x'+k]=X[k]||new Array(N).fill(-1);KEYS.push('x'+k)}for(const k of ['pslo','pshi','fllo','flhi','stp'])C['x'+k]=X[k]||[];D.xstpd=X.stpd||[''];D.xvolt=X.voltd;D.xfix=X.fixd;D.xforme=X.formed;D.xcutt=X.cuttd;D.xral=X.rald||['']}catch(e){for(const k of ['cl','gw','life','ang','sdcm','gr','gar','fr','van','sec','cut','pf','volt','fix','forme','cutlo','cuthi','cutt','enec']){C['x'+k]=new Array(N).fill(-1);KEYS.push('x'+k)}D.xvolt=[''];D.xfix=[''];D.xforme=[''];D.xcutt=['']}
     N0=N;prog(85);FILES=await getJSON('data/files.json');OPT=await getJSON('data/options.json');initVirtual(await getJSON('data/gen.json'));prog(100);
     $('#load').classList.add('hidden');$('#tab-cctp').classList.remove('hidden');
@@ -588,6 +588,8 @@ function refSearch(q){
   if(qn.length<2)return {out,vv,info:''};
   const pre=[],sub=[];for(let i=0;i<N0;i++){const c=strip(C.code[i]);if(c.startsWith(qn))pre.push(i);else if(qn.length>=3&&c.includes(qn))sub.push(i)}
   out.push(...pre,...sub);
+  {const kws=String(q).toLowerCase().trim().split(/\s+/).map(w=>SYN[w]!==undefined?SYN[w]:w).filter(Boolean);
+   if(kws.length&&String(q).replace(/\s/g,'').length>=3){const have=new Set(out);for(let i=0;i<N0;i++){if(have.has(i))continue;const t=C.kl[i];let m=true;for(const w of kws)if(!t.includes(w)){m=false;break}if(m)out.push(i)}}}
   const seen=new Set(out.map(i=>C.code[i]));const mods=new Set();
   for(const sp of SPECS){const pn=strip(sp.p);if(!pn)continue;
     if(pn.startsWith(qn)||qn.startsWith(pn)){mods.add(sp.p+' ('+sp.g+')')}
@@ -604,7 +606,7 @@ function refSearch(q){
   else if(mods.size&&out.length>=1&&!vv.length&&qn.length<12)info='Début de référence : modèles SFEL possibles : '+[...mods].slice(0,8).join(', ')+'.';
   return {out,vv,info}}
 function run(){
-  if(REFQ){const R=refSearch(REFQ);RES=R.out;REFV=R.vv;VSEG=[];VTOT=R.vv.length;SHOW=100;TCOUNT=new Map();tiles();draw();const ri=document.getElementById('refinfo');if(ri)ri.textContent=R.info||'Référence complète ou début de référence (tirets et espaces ignorés), références SFEL générées comprises. Quand ce champ est rempli, les critères ci-dessous sont ignorés.';return}
+  if(REFQ){const R=refSearch(REFQ);RES=R.out;REFV=R.vv;VSEG=[];VTOT=R.vv.length;SHOW=100;TCOUNT=new Map();tiles();draw();const ri=document.getElementById('refinfo');if(ri)ri.textContent=R.info||'Référence complète ou début de référence (tirets et espaces ignorés), ou nom de gamme / mot de la désignation (ex. scopo, tubo), références SFEL générées comprises. Quand ce champ est rempli, les critères ci-dessous sont ignorés.';return}
   REFV=[];
   const g=val,n=numv,ix=(k,nm)=>g(k)===''?-1:D[nm].indexOf(g(k));
   const b=ix('brand','brand'),t=ix('type','type'),ga=ix('gamme','gamme'),po=ix('pos','pos'),co=ix('col','col'),de=ix('det','det'),cab=ix('cab','cab'),mc=ix('matc','matc');
