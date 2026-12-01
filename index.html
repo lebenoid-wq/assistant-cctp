@@ -728,6 +728,16 @@ function siteOf(i){
 /* ---------- photos et documents ---------- */
 let MEDIA=null,PH=null;
 const DOCIDX='https://integratech.fr/service/centre-de-documentation/';
+let RETAIL=null;
+async function retailBox(i){
+  if(i>=N0)i=C.base[i-N0];if(D.brand[C.brand[i]]!=='Integratech')return null;
+  if(!RETAIL){try{RETAIL=await getJSON('data/retail.json')}catch(e){RETAIL={}}}
+  const r=RETAIL[C.code[i]];if(!r)return null;
+  const box=el('section',{class:'panel',style:'margin:12px 0'},el('h2',{text:'Informations complémentaires'}));
+  const rows=[['EAN',r.e],['Code ETIM',r.et],['Code douane',r.do],['Poids',r.kg?String(r.kg).replace('.',',')+' kg':''],['Emballage (L × l × h, mm)',r.bx],['Quantité par carton',r.mb],['Driver',r.dr],['Puce LED',r.ch],['Origine des LED',r.og],['Température ambiante (°C)',r.ta]].filter(x=>x[1]);
+  const t=el('table',{class:'kv'});for(const [k,v] of rows)t.append(el('tr',{},el('td',{text:k,style:'color:var(--muted,#667);padding:2px 12px 2px 0'}),el('td',{text:String(v)})));box.append(t);
+  if(r.ld)box.append(el('p',{class:'note',style:'margin:8px 0 0',text:r.ld}));
+  return box}
 async function mediaBox(i){
   const b=D.brand[C.brand[i]];if(i>=N0)i=C.base[i-N0];const code=C.code[i];
   if(!MEDIA){try{MEDIA=await getJSON('data/media.json')}catch(e){MEDIA={u:[],m:{},sfel:{}}}}
@@ -768,7 +778,7 @@ function sfelMedia(i){const M=MEDIA.sfel||{};const g=D.gamme[C.gamme[i]],code=C.
 function sfelPage(g,code,ds){const M=MEDIA.sfel||{};let k=String(ds).split(/ LED\b/)[0].trim().toUpperCase();
   if(/^OPA-MO/.test(code))k='OPALI MO';else if(/^OPA-MU/.test(code))k='OPALI MU';else if(/^OPO-MO/.test(code))k='OPOM MO';else if(/^OPO-MU/.test(code))k='OPOM MU';
   if(M[k])return k;const gu=String(g).toUpperCase();if(M[gu])return gu;if(gu==='PANO')return 'PANO GR';return null}
-const siteBox=i=>{const s=siteOf(i);return s?el('p',{class:'note',style:'margin:8px 0'},el('a',{href:s.url,target:'_blank',rel:'noopener',text:'↗ '+s.txt}),' ',el('span',{text:''})):el('p',{class:'note',style:'margin:8px 0'},'Produit absent des sites web : fiche technique à demander à l\'ADV ou au chef de marque.')};
+const siteBox=i=>{const s=siteOf(i);return s?el('p',{class:'note',style:'margin:8px 0'},el('a',{href:s.url,target:'_blank',rel:'noopener',text:'↗ '+s.txt}),' ',el('span',{text:''})):(()=>{const j=i>=N0?C.base[i-N0]:i,cd=C.code[j];if(FTSET&&FTSET.has(cd)||(MEDIA&&MEDIA.m[cd]&&MEDIA.m[cd].f))return el('span');return el('p',{class:'note',style:'margin:8px 0'},'Produit absent des sites web : fiche technique à demander à l\'ADV ou au chef de marque.')})()};
 function cell(c,i){const v=c[1](i),td=el('td'),k=c[2]||'';
   if(k==='b'){td.textContent=v;td.className='b-'+v}
   else if(k==='p')td.append(el('span',{class:'pos '+posCls(v),text:v}));
@@ -884,6 +894,7 @@ async function openRef(i){
   body.append(el('div',{class:'specs'},sp('Puissance',stepW(i)?stepW(i)+' W (paliers Power Switch)':C.pw[i]?C.pw[i]+' W':''),sp('Flux',stepL(i)?stepL(i)+' lm':C.flux[i]?fr(C.flux[i])+' lm':''),sp('Efficacité',C.eff[i]?C.eff[i]+' lm/W':''),sp('CCT',String(D.cct[C.cct[i]]||'')+(D.cct[C.cct[i]]?' K':'')),sp('IP / IK',(D.ipt[C.ipt[i]]||'n.c.')+' / '+(D.ikt[C.ikt[i]]||'n.c.')),sp('Dimensions',[C.l[i],C.w[i],C.h[i]].filter(Boolean).join(' × ')+([C.l[i],C.w[i],C.h[i]].some(Boolean)?' mm':'')||(C.d[i]?'Ø '+C.d[i]+' mm':'')),sp('Positionnement',D.pos[C.pos[i]]),sp('UGR',C.ugr[i]?String(C.ugr[i]):'')));
   if(i>=N0)body.append(el('section',{class:'panel',style:'margin:12px 0;border-color:var(--warn)'},el('h2',{text:'Référence générée'}),el('p',{class:'note',style:'margin:0',text:'Construite à partir des options du catalogue SFEL 2026 (options : '+C.ol[i-N0]+'). Caractéristiques techniques reprises du même modèle '+C.code[C.base[i-N0]]+', sauf température de couleur, IP, gradation et détection déduites des options. Flux, puissance et dimensions sont à confirmer avec SFEL.'})));
   body.append(siteBox(i));
+  try{const rb=await retailBox(i);if(rb)body.append(rb)}catch(e){}
   try{const mb=await mediaBox(i);if(mb)body.append(mb);if(PH){const bg=body.querySelector('.dh .big');if(bg){const ic=bg.innerHTML,im=el('img',{src:PH,alt:'',referrerpolicy:'no-referrer',style:'width:100%;height:100%;object-fit:contain;border-radius:12px;background:#fff'});im.onerror=()=>{bg.innerHTML=ic;bg.classList.remove('ph')};bg.innerHTML='';bg.classList.add('ph');bg.append(im)}}}catch(e){}
   const l=linkOf(i);if(l)body.append(linkBlock(l));
     try{const cb=await compatBlock(i);if(cb)body.append(cb)}catch(e){}
